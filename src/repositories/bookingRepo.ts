@@ -15,6 +15,7 @@ interface BookingRow {
   status: Booking['status'];
   created_at: string;
   cancelled_at: string | null;
+  checked_in_at: string | null;
   room_name?: string;
   room_type?: BookingWithRoom['roomType'];
   user_name?: string;
@@ -33,6 +34,7 @@ function toBooking(r: BookingRow): BookingWithRoom {
     status: r.status,
     createdAt: r.created_at,
     cancelledAt: r.cancelled_at,
+    checkedInAt: r.checked_in_at ?? null,
     roomName: r.room_name ?? r.room_id,
     roomType: r.room_type ?? 'classroom',
     userName: r.user_name ?? '',
@@ -123,10 +125,10 @@ export async function getIdsForDate(date: string, db: SQLiteDatabase = getDb()):
 
 export async function insertBooking(b: Booking, db: SQLiteDatabase = getDb()): Promise<void> {
   await db.runAsync(
-    `INSERT INTO bookings (id, room_id, user_id, date, start_min, end_min, purpose, attendees, status, created_at, cancelled_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO bookings (id, room_id, user_id, date, start_min, end_min, purpose, attendees, status, created_at, cancelled_at, checked_in_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     b.id, b.roomId, b.userId, b.date, b.startMin, b.endMin, b.purpose, b.attendees,
-    b.status, b.createdAt, b.cancelledAt,
+    b.status, b.createdAt, b.cancelledAt, b.checkedInAt,
   );
 }
 
@@ -135,6 +137,41 @@ export async function markCancelled(id: string): Promise<void> {
     "UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE id = ?",
     new Date().toISOString(), id,
   );
+}
+
+/** Records a check-in. Only touches a confirmed booking that has not been checked in yet. */
+export async function markCheckedIn(id: string, at: string): Promise<boolean> {
+  const res = await getDb().runAsync(
+    "UPDATE bookings SET checked_in_at = ? WHERE id = ? AND status = 'confirmed' AND checked_in_at IS NULL",
+    at, id,
+  );
+  return res.changes > 0;
+}
+
+/**
+ * Releases no-shows: confirmed bookings nobody checked in to, whose grace period has passed.
+ * Returns the released booking ids. Runs in SQL so every screen sees the slot free at once.
+ */
+export async function releaseNoShows(
+  today: string, nowMinutes: number, graceMin: number, at: string, db: SQLiteDatabase = getDb(),
+): Promise<string[]> {
+  const where = `status = 'confirmed' AND checked_in_at IS NULL
+     AND (date < ? OR (date = ? AND start_min + ? <= ?))`;
+  const params = [today, today, graceMin, nowMinutes];
+  const rows = await db.getAllAsync<{ id: string }>(`SELECT id FROM bookings WHERE ${where}`, params);
+  if (rows.length) {
+    await db.runAsync(`UPDATE bookings SET status = 'released', cancelled_at = ? WHERE ${where}`, [at, ...params]);
+  }
+  return rows.map((r) => r.id);
+}
+
+/** No-shows (released bookings) in a date range, for the admin dashboard. */
+export async function countReleasedBetween(from: string, to: string): Promise<number> {
+  const row = await getDb().getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM bookings WHERE status = 'released' AND date BETWEEN ? AND ?",
+    from, to,
+  );
+  return row?.n ?? 0;
 }
 
 /** Upcoming confirmed bookings for a room (blocks deleting it). */

@@ -23,6 +23,7 @@ function booking(overrides: Partial<Booking> = {}): Booking {
     status: 'confirmed',
     createdAt: '2026-09-01T00:00:00Z',
     cancelledAt: null,
+    checkedInAt: null,
     ...overrides,
   };
 }

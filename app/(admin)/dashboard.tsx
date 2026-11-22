@@ -6,7 +6,7 @@ import { StatBar, StatTile } from '../../src/components/StatBar';
 import { EmptyState, SkeletonList } from '../../src/components/States';
 import { useFocusData } from '../../src/hooks/useFocusData';
 import { loadFreeNowIds } from '../../src/hooks/useRooms';
-import { getConfirmedBetween, getConfirmedForDate } from '../../src/repositories/bookingRepo';
+import { countReleasedBetween, getConfirmedBetween, getConfirmedForDate } from '../../src/repositories/bookingRepo';
 import { searchRooms } from '../../src/repositories/roomRepo';
 import { computeUtilisation, topRooms } from '../../src/services/statsService';
 import { RADIUS, SPACING, STATUS } from '../../src/theme';
@@ -15,10 +15,11 @@ import { addDays, todayStr } from '../../src/utils/time';
 export default function AdminDashboard() {
   const { data, loading, refreshing, refresh } = useFocusData(async () => {
     const today = todayStr();
-    const [allRooms, todays, week] = await Promise.all([
+    const [allRooms, todays, week, noShows] = await Promise.all([
       searchRooms({ includeInactive: true }),
       getConfirmedForDate(today),
       getConfirmedBetween(addDays(today, -6), today),
+      countReleasedBetween(addDays(today, -6), today),
     ]);
     const active = allRooms.filter((r) => r.isActive);
     const freeNow = await loadFreeNowIds(active);
@@ -29,6 +30,8 @@ export default function AdminDashboard() {
       freeNow: freeNow.size,
       utilisation: computeUtilisation(active, todays),
       top: topRooms(week),
+      noShows,
+      checkedInToday: todays.filter((b) => b.checkedInAt).length,
     };
   }, []);
 
@@ -42,6 +45,8 @@ export default function AdminDashboard() {
         <StatTile label="Active rooms" value={data.active} color={STATUS.available} />
         <StatTile label="Today's bookings" value={data.todays.length} color={STATUS.soon} />
         <StatTile label="Available now" value={data.freeNow} color={STATUS.available} />
+        <StatTile label="Checked in today" value={data.checkedInToday} color={STATUS.available} />
+        <StatTile label="No-shows (7 days)" value={data.noShows} color={STATUS.booked} />
       </View>
 
       <Card style={styles.card}>

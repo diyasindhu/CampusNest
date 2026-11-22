@@ -6,6 +6,7 @@ import { Booking } from '../models';
 import { toDateTime } from '../utils/time';
 
 const KEY = (bookingId: string) => `notif:${bookingId}`;
+const CHECKIN_KEY = (bookingId: string) => `notif:checkin:${bookingId}`;
 
 /** Show reminders even while the app is open. Called once from the root layout. */
 export function configureNotifications() {
@@ -50,11 +51,30 @@ export async function scheduleReminder(booking: Booking, roomName: string, offse
   await AsyncStorage.setItem(KEY(booking.id), id);
 }
 
+/** At the start time: "Check in within N minutes or the room is released". */
+export async function scheduleCheckInNudge(booking: Booking, roomName: string, graceMin: number): Promise<void> {
+  const fireAt = toDateTime(booking.date, booking.startMin);
+  if (fireAt.getTime() <= Date.now()) return;
+  if (!(await ensurePermission())) return;
+  const id = await Notifications.scheduleNotificationAsync({
+    content: {
+      title: '📍 Time to check in',
+      body: `Your booking for ${roomName} has started. Check in within ${graceMin} minutes or the room will be released.`,
+      data: { bookingId: booking.id },
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fireAt, channelId: 'reminders' },
+  });
+  await AsyncStorage.setItem(CHECKIN_KEY(booking.id), id);
+}
+
+/** Cancels both the reminder and the check-in nudge (on cancel, check-in or release). */
 export async function cancelReminder(bookingId: string): Promise<void> {
-  const id = await AsyncStorage.getItem(KEY(bookingId));
-  if (id) {
-    await Notifications.cancelScheduledNotificationAsync(id);
-    await AsyncStorage.removeItem(KEY(bookingId));
+  for (const key of [KEY(bookingId), CHECKIN_KEY(bookingId)]) {
+    const id = await AsyncStorage.getItem(key);
+    if (id) {
+      await Notifications.cancelScheduledNotificationAsync(id);
+      await AsyncStorage.removeItem(key);
+    }
   }
 }
 

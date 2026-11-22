@@ -1,14 +1,17 @@
 // Opens the SQLite database, creates tables and seeds demo data on first launch.
 import * as SQLite from 'expo-sqlite';
-import { DROP_SQL, SCHEMA_SQL } from './schema';
+import { CONFIG } from '../config';
+import { nowMin, todayStr } from '../utils/time';
+import { bookingsTableSql, DROP_SQL, SCHEMA_SQL } from './schema';
 import { seedDatabase } from './seed';
 
 /**
- * Bump this whenever the schema or seed data changes. Phones with an older
- * database are wiped and re-seeded automatically (it's demo data only).
- * v1: first version · v2: passwords + team accounts
+ * Bump this whenever the schema changes, and add a migration below so existing
+ * accounts and bookings are kept. Versions older than MIN_MIGRATABLE are re-seeded.
+ * v1: first version · v2: passwords + team accounts · v3: check-in + no-show release
  */
-const DB_VERSION = 2;
+const DB_VERSION = 3;
+const MIN_MIGRATABLE = 2;
 
 let db: SQLite.SQLiteDatabase | null = null;
 
@@ -25,14 +28,43 @@ export async function initDatabase(): Promise<void> {
   if (!db) db = await SQLite.openDatabaseAsync('roombook.db');
   const database = db;
   const row = await database.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  if ((row?.user_version ?? 0) < DB_VERSION) {
+  const version = row?.user_version ?? 0;
+  if (version < MIN_MIGRATABLE) {
     await resetDatabase();
     return;
   }
+  if (version < 3) await migrateToV3(database);
   await database.execAsync(SCHEMA_SQL);
 }
 
-/** Profile → "Reset demo data". Drops everything and re-seeds. */
+/**
+ * v2 → v3: adds `checked_in_at` and the 'released' status. SQLite can't change a CHECK
+ * constraint in place, so the bookings table is rebuilt and every row copied across.
+ * Bookings whose check-in window had already closed are treated as attended
+ * (check-in didn't exist yet), so they aren't suddenly released as no-shows.
+ */
+async function migrateToV3(database: SQLite.SQLiteDatabase): Promise<void> {
+  const cols = 'id, room_id, user_id, date, start_min, end_min, purpose, attendees, status, created_at, cancelled_at';
+  await database.execAsync('PRAGMA foreign_keys = OFF');
+  try {
+    await database.withTransactionAsync(async () => {
+      await database.execAsync(bookingsTableSql('bookings_v3'));
+      await database.runAsync(
+        `INSERT INTO bookings_v3 (${cols}, checked_in_at)
+         SELECT ${cols},
+           CASE WHEN status = 'confirmed' AND (date < ? OR (date = ? AND start_min + ? <= ?)) THEN ? ELSE NULL END
+         FROM bookings`,
+        todayStr(), todayStr(), CONFIG.checkInGraceMin, nowMin(), new Date().toISOString(),
+      );
+      await database.execAsync('DROP TABLE bookings; ALTER TABLE bookings_v3 RENAME TO bookings;');
+      await database.execAsync('PRAGMA user_version = 3');
+    });
+  } finally {
+    await database.execAsync('PRAGMA foreign_keys = ON');
+  }
+}
+
+/** Drops everything and re-seeds. Runs automatically when DB_VERSION goes up. */
 export async function resetDatabase(): Promise<void> {
   const database = getDb();
   await database.execAsync(DROP_SQL);

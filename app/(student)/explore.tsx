@@ -1,8 +1,8 @@
 // Explore: AI Smart Search (§6.1), text search, filter sheet, results list.
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import { Card, Chip, IconButton, Searchbar, Snackbar, Text, TextInput, useTheme } from 'react-native-paper';
+import { Button, Card, Chip, IconButton, Searchbar, Snackbar, Text, TextInput, useTheme } from 'react-native-paper';
 import { parseSearchQuery } from '../../src/ai/parseSearchQuery';
 import { FilterSheet } from '../../src/components/FilterSheet';
 import { RoomCard } from '../../src/components/RoomCard';
@@ -103,6 +103,9 @@ export default function Explore() {
             right={<TextInput.Icon icon="send" onPress={runSmartSearch} disabled={aiBusy} />}
           />
           {aiBusy && <Text variant="bodySmall" style={{ marginTop: 6 }}>Understanding your request…</Text>}
+          <Button compact icon="robot-happy-outline" style={{ alignSelf: 'flex-start', marginTop: 4 }} onPress={() => router.push('/assistant')}>
+            Chat with the assistant instead
+          </Button>
         </Card.Content>
       </Card>
 

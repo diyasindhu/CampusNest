@@ -1,5 +1,23 @@
 // CREATE TABLE statements. Dates are TEXT 'YYYY-MM-DD', times are INTEGER minutes from midnight.
 
+/** Shared by SCHEMA_SQL and the v2 → v3 migration (which rebuilds the table under a temp name). */
+export function bookingsTableSql(name: string): string {
+  return `CREATE TABLE IF NOT EXISTS ${name} (
+  id TEXT PRIMARY KEY,
+  room_id TEXT NOT NULL REFERENCES rooms(id),
+  user_id TEXT NOT NULL REFERENCES users(id),
+  date TEXT NOT NULL,
+  start_min INTEGER NOT NULL,
+  end_min INTEGER NOT NULL,
+  purpose TEXT,
+  attendees INTEGER,
+  status TEXT NOT NULL CHECK (status IN ('confirmed','cancelled','released')),
+  created_at TEXT NOT NULL,
+  cancelled_at TEXT,                 -- also set when a no-show is released
+  checked_in_at TEXT                 -- set when the student checks in at the room
+);`;
+}
+
 export const SCHEMA_SQL = `
 PRAGMA foreign_keys = ON;
 
@@ -24,19 +42,7 @@ CREATE TABLE IF NOT EXISTS rooms (
   image_key TEXT
 );
 
-CREATE TABLE IF NOT EXISTS bookings (
-  id TEXT PRIMARY KEY,
-  room_id TEXT NOT NULL REFERENCES rooms(id),
-  user_id TEXT NOT NULL REFERENCES users(id),
-  date TEXT NOT NULL,
-  start_min INTEGER NOT NULL,
-  end_min INTEGER NOT NULL,
-  purpose TEXT,
-  attendees INTEGER,
-  status TEXT NOT NULL CHECK (status IN ('confirmed','cancelled')),
-  created_at TEXT NOT NULL,
-  cancelled_at TEXT
-);
+${bookingsTableSql('bookings')}
 
 CREATE INDEX IF NOT EXISTS idx_bookings_room_date ON bookings(room_id, date);
 

@@ -55,6 +55,8 @@ function ThemedApp() {
             <Stack.Screen name="booking/confirm" options={{ title: 'Review booking' }} />
             <Stack.Screen name="booking/success/[id]" options={{ headerShown: false, gestureEnabled: false }} />
             <Stack.Screen name="booking/[id]" options={{ title: 'Booking details' }} />
+            <Stack.Screen name="find" options={{ title: 'Free rooms' }} />
+            <Stack.Screen name="assistant" options={{ title: 'RoomBook Assistant' }} />
             <Stack.Screen name="favorites" options={{ title: 'Favourites' }} />
             <Stack.Screen name="activity" options={{ title: 'My activity' }} />
             <Stack.Screen name="admin/room-form" options={{ title: 'Room' }} />

@@ -5,10 +5,11 @@ import { CONFIG } from '../config';
 import { getDb } from '../db/database';
 import { Booking } from '../models';
 import * as bookingRepo from '../repositories/bookingRepo';
+import { releaseNoShows } from '../repositories/bookingRepo';
 import { getRoomById } from '../repositories/roomRepo';
-import { formatRange } from '../utils/time';
+import { formatRange, nowMin, todayStr } from '../utils/time';
 import { BookingConflictError, BookingRequest, checkConflict, generateBookingId, isOverlapping, validateBookingRequest } from './bookingRules';
-import { cancelReminder, scheduleReminder } from './notificationService';
+import { cancelReminder, scheduleCheckInNudge, scheduleReminder } from './notificationService';
 
 // Pure rules live in bookingRules.ts; re-exported so callers can import from one place.
 export * from './bookingRules';
@@ -43,7 +44,10 @@ export async function createBooking(req: BookingRequest, reminderMin: number = C
     validateBookingRequest(req, room);
     roomName = room!.name;
 
-    // 2–3. Same room already booked?
+    // 2. Free up no-shows first, so a slot nobody checked in to can be re-booked.
+    await releaseNoShows(todayStr(), nowMin(), CONFIG.checkInGraceMin, new Date().toISOString(), txn);
+
+    // 3. Same room already booked?
     const roomBookings = await bookingRepo.getConfirmedForRoomDate(req.roomId, req.date, txn);
     const clash = checkConflict(roomBookings, req.roomId, req.date, req.startMin, req.endMin);
     if (clash) {
@@ -79,6 +83,7 @@ export async function createBooking(req: BookingRequest, reminderMin: number = C
       status: 'confirmed',
       createdAt: new Date().toISOString(),
       cancelledAt: null,
+      checkedInAt: null,
     };
     await bookingRepo.insertBooking(created, txn);
   });
@@ -86,6 +91,7 @@ export async function createBooking(req: BookingRequest, reminderMin: number = C
   // Reminder is best-effort: a notification problem must never undo a booking.
   try {
     await scheduleReminder(created!, roomName, reminderMin);
+    await scheduleCheckInNudge(created!, roomName, CONFIG.checkInGraceMin);
   } catch (e) {
     console.warn('Could not schedule reminder', e);
   }

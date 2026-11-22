@@ -44,7 +44,8 @@ export interface Room {
   imageKey: string | null;
 }
 
-export type StoredBookingStatus = 'confirmed' | 'cancelled';
+/** 'released' = auto-freed because nobody checked in (a no-show). */
+export type StoredBookingStatus = 'confirmed' | 'cancelled' | 'released';
 
 export interface Booking {
   id: string;
@@ -58,6 +59,8 @@ export interface Booking {
   status: StoredBookingStatus;
   createdAt: string;
   cancelledAt: string | null;
+  /** When the student checked in at the room. Null until they do. */
+  checkedInAt: string | null;
 }
 
 /** A booking joined with the room and user names, used by list screens. */

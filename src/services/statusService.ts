@@ -4,7 +4,7 @@ import { Booking, DisplayStatus } from '../models';
 import { nowMin, todayStr } from '../utils/time';
 
 export function deriveStatus(b: Booking, now: Date = new Date()): DisplayStatus {
-  if (b.status === 'cancelled') return 'cancelled';
+  if (b.status !== 'confirmed') return 'cancelled'; // cancelled or released (no-show)
   const today = todayStr(now);
   const ended = b.date < today || (b.date === today && b.endMin <= nowMin(now));
   return ended ? 'completed' : 'upcoming';

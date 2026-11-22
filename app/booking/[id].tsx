@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Button, Card, Dialog, List, Portal, Snackbar, Text } from 'react-native-paper';
+import { CheckInCard } from '../../src/components/CheckInCard';
 import { ErrorState, SkeletonList } from '../../src/components/States';
 import { StatusBadge } from '../../src/components/StatusBadge';
 import { useAuth } from '../../src/hooks/useAuth';
@@ -52,10 +53,15 @@ export default function BookingDetails() {
           <List.Item title={b.purpose ?? 'Not specified'} description="Purpose" left={(x) => <List.Icon {...x} icon="text-box-outline" />} />
           <List.Item title={b.attendees ? String(b.attendees) : 'Not specified'} description="Attendees" left={(x) => <List.Icon {...x} icon="account-group" />} />
           {user?.role === 'admin' && <List.Item title={b.userName} description="Booked by" left={(x) => <List.Icon {...x} icon="account" />} />}
+          {b.checkedInAt && (
+            <List.Item title={new Date(b.checkedInAt).toLocaleString()} description="Checked in at" left={(x) => <List.Icon {...x} icon="map-marker-check" color={STATUS.available} />} />
+          )}
           {b.cancelledAt && (
-            <List.Item title={new Date(b.cancelledAt).toLocaleString()} description="Cancelled at" left={(x) => <List.Icon {...x} icon="close-circle" color={STATUS.booked} />} />
+            <List.Item title={new Date(b.cancelledAt).toLocaleString()} description={b.status === 'released' ? 'Released (no check-in)' : 'Cancelled at'} left={(x) => <List.Icon {...x} icon="close-circle" color={STATUS.booked} />} />
           )}
         </Card>
+
+        <CheckInCard booking={b} canCheckIn={user?.id === b.userId} onChange={reload} />
 
         {room && (
           <Card style={{ borderRadius: RADIUS, marginTop: SPACING.md }} onPress={() => router.push(`/room/${room.id}`)}>

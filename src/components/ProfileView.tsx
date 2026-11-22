@@ -1,10 +1,9 @@
-// Shared profile screen for both roles: identity, settings, demo tools, logout.
+// Shared profile screen for both roles: identity, settings, test reminder, logout.
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { Avatar, Button, Card, Dialog, Divider, List, Portal, SegmentedButtons, Snackbar, Switch, Text, useTheme } from 'react-native-paper';
+import { Avatar, Button, Card, Divider, List, SegmentedButtons, Snackbar, Switch, Text, useTheme } from 'react-native-paper';
 import { isAIConfigured } from '../ai/gemini';
-import { resetDatabase } from '../db/database';
 import { useCurrentUser } from '../hooks/useAuth';
 import { useSettings } from '../hooks/useSettings';
 import { sendTestReminder } from '../services/notificationService';
@@ -16,7 +15,6 @@ export function ProfileView() {
   const theme = useTheme();
   const settings = useSettings();
   const [snack, setSnack] = useState<string | null>(null);
-  const [resetOpen, setResetOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   const initials = user.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
@@ -25,12 +23,6 @@ export function ProfileView() {
   const testReminder = async () => {
     const ok = await sendTestReminder();
     setSnack(ok ? 'Test reminder will arrive in 10 seconds' : 'Notifications are disabled in settings');
-  };
-
-  const doReset = async () => {
-    setResetOpen(false);
-    await resetDatabase();
-    setSnack('Demo data restored');
   };
 
   return (
@@ -82,22 +74,10 @@ export function ProfileView() {
       <List.Subheader>Developer / demo</List.Subheader>
       <Card style={{ borderRadius: RADIUS }}>
         <List.Item title="Send test reminder" description="Fires in 10 seconds" left={(p) => <List.Icon {...p} icon="bell-ring-outline" />} onPress={testReminder} />
-        <Divider />
-        <List.Item title="Reset demo data" description="Re-seed rooms and bookings" left={(p) => <List.Icon {...p} icon="database-refresh" />} onPress={() => setResetOpen(true)} />
       </Card>
 
       <Button mode="contained-tonal" icon="logout" style={{ marginTop: SPACING.lg }} onPress={() => setLogoutOpen(true)}>Log out</Button>
 
-      <Portal>
-                <Dialog visible={resetOpen} onDismiss={() => setResetOpen(false)}>
-          <Dialog.Title>Reset demo data?</Dialog.Title>
-          <Dialog.Content><Text>All rooms, bookings and favourites will be replaced with the original demo data.</Text></Dialog.Content>
-          <Dialog.Actions>
-            <Button onPress={() => setResetOpen(false)}>Keep data</Button>
-            <Button onPress={doReset}>Reset</Button>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
       <LogoutDialog visible={logoutOpen} onDismiss={() => setLogoutOpen(false)} />
       <Snackbar visible={!!snack} onDismiss={() => setSnack(null)}>{snack}</Snackbar>
     </ScrollView>

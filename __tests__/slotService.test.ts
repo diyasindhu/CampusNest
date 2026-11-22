@@ -10,7 +10,7 @@ const morning = new Date(2026, 8, 15, 8, 0); // before opening, nothing is past
 function booking(start: number, end: number, status: Booking['status'] = 'confirmed'): Booking {
   return {
     id: 'x', roomId: 'A-204', userId: 'u1', date: DATE, startMin: start, endMin: end,
-    purpose: null, attendees: null, status, createdAt: '', cancelledAt: null,
+    purpose: null, attendees: null, status, createdAt: '', cancelledAt: null, checkedInAt: null,
   };
 }
 
