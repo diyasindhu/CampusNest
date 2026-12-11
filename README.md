@@ -7,23 +7,16 @@ Mobile Computing lab project.
 ## Steps to run
 Step 1: Clone the repository
 
-Step 2: Navigate to the project folder
-bash
-cd CampusNest
+Step 2: Navigate to the project folder:  cd CampusNest
 
-Step 3: Install dependencies
-bash
-npm install
+Step 3: Install dependencies:   npm install
 
-Step 4: Start the application
-bash
-npm start
+Step 4: Start the application:  npm start
 
-Step 5: Open the application
-Open the localhost URL displayed in the terminal.
+Step 5: Open the application. 
+ Open the localhost URL displayed in the terminal.
 
-Step 6: Login
-Enter the demo credentials given below.
+Step 6: Login using the demo credentials given below.
 
 ## Run it
 
