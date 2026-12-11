@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "RoomBook",
-    "slug": "roombook",
+    "name": "CampusNest",
+    "slug": "campusnest",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -41,6 +41,6 @@
       "expo-asset",
       "expo-font"
     ],
-    "scheme": "roombook"
+    "scheme": "campusnest"
   }
 }

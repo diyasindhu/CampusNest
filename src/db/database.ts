@@ -5,6 +5,35 @@ import { nowMin, todayStr } from '../utils/time';
 import { bookingsTableSql, DROP_SQL, SCHEMA_SQL } from './schema';
 import { seedDatabase } from './seed';
 
+import { hashPassword, newSalt } from '../services/passwordHasher';
+import { DEMO_PASSWORD, USERS } from './demoAccounts';
+
+async function syncDemoUsers(database: SQLite.SQLiteDatabase): Promise<void> {
+  for (const user of USERS) {
+    const existing = await database.getFirstAsync<{ id: string }>(
+      'SELECT id FROM users WHERE id = ?',
+      user.id
+    );
+
+    if (!existing) continue;
+
+    const salt = newSalt();
+    const hash = await hashPassword(DEMO_PASSWORD, salt);
+
+    await database.runAsync(
+      `UPDATE users
+       SET name = ?, email = ?, role = ?, password_hash = ?, salt = ?
+       WHERE id = ?`,
+      user.name,
+      user.email,
+      user.role,
+      hash,
+      salt,
+      user.id
+    );
+  }
+}
+
 /**
  * Bump this whenever the schema changes, and add a migration below so existing
  * accounts and bookings are kept. Versions older than MIN_MIGRATABLE are re-seeded.
@@ -35,6 +64,7 @@ export async function initDatabase(): Promise<void> {
   }
   if (version < 3) await migrateToV3(database);
   await database.execAsync(SCHEMA_SQL);
+  await syncDemoUsers(database);
 }
 
 /**

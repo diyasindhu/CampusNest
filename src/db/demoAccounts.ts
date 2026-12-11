@@ -6,9 +6,9 @@ import { Role } from '../models';
 export const DEMO_PASSWORD = 'roombook123';
 
 export const USERS: { id: string; name: string; email: string; role: Role }[] = [
-  { id: 'u1', name: 'Khushi', email: 'khushi@college.edu', role: 'student' },
-  { id: 'u2', name: 'Kanika Debnath', email: 'kanika.debnath@college.edu', role: 'student' },
-  { id: 'u3', name: 'Kanika Chouhan', email: 'kanika.chouhan@college.edu', role: 'student' },
-  { id: 'admin', name: 'Khawaish Jindal', email: 'khawaish@admin.ac', role: 'admin' },
+  { id: 'u1', name: 'Aakhila', email: 'aakhila@college.edu', role: 'student' },
+  { id: 'u2', name: 'Aakshi', email: 'aakshi@college.edu', role: 'student' },
+  { id: 'u3', name: 'Avani', email: 'avani@college.edu', role: 'student' },
+  { id: 'admin', name: 'Diya', email: 'diya@admin.ac', role: 'admin' },
 ];
 
