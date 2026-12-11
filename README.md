@@ -5,11 +5,25 @@ It checks for time-slot conflicts, includes an admin mode, and has four AI featu
 Mobile Computing lab project.
 
 ## Steps to run
-git clone https://github.com/diyasindhu/CampusNest.git
+Step 1: Clone the repository
+
+Step 2: Navigate to the project folder
+bash
 cd CampusNest
+
+Step 3: Install dependencies
+bash
 npm install
+
+Step 4: Start the application
+bash
 npm start
-open local host and fill the credentials given below 
+
+Step 5: Open the application
+Open the localhost URL displayed in the terminal.
+
+Step 6: Login
+Enter the demo credentials given below.
 
 ## Run it
 
