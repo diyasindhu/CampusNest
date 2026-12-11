@@ -4,6 +4,13 @@ A React Native (Expo) app for finding and reserving classrooms, study rooms, sem
 It checks for time-slot conflicts, includes an admin mode, and has four AI features.
 Mobile Computing lab project.
 
+## Steps to run
+git clone https://github.com/diyasindhu/CampusNest.git
+cd CampusNest
+npm install
+npm start
+open local host and fill the credentials given below 
+
 ## Run it
 
 Requirements: Node 20+ and the **Expo Go** app on your phone (Android or iOS).
