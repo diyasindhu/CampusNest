@@ -1,4 +1,4 @@
-# RoomBook: Campus Space Booking
+# CampusNest: Campus Space Booking
 
 A React Native (Expo) app for finding and reserving classrooms, study rooms, seminar halls and labs.
 It checks for time-slot conflicts, includes an admin mode, and has four AI features.
@@ -43,10 +43,10 @@ Team accounts seeded on first launch (not shown in the app; share them privately
 
 | Name | Role | Email | Password |
 |---|---|---|---|
-| Khawaish Jindal | **Admin** | khawaish@admin.ac | roombook123 |
-| Khushi | Student | khushi@college.edu | roombook123 |
-| Kanika Debnath | Student | kanika.debnath@college.edu | roombook123 |
-| Kanika Chouhan | Student | kanika.chouhan@college.edu | roombook123 |
+| Diya | **Admin** | diya@admin.ac | roombook123 |
+| Avani | Student | avani@college.edu | roombook123 |
+| Aakshi | Student | aakshi@college.edu | roombook123 |
+| Aakhila | Student | aakhila@college.edu | roombook123 |
 
 Passwords are never stored. The app stores a random salt and `SHA-256(salt + password)` (expo-crypto). Sign-in gives the same error for "no such email" and "wrong password", so accounts can't be probed.
 
